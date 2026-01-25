@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using VNTextPatch.Shared.Util;
@@ -59,6 +59,39 @@ namespace VNTextPatch.Shared.Scripts.AdvHd
             }
         }
 
+        // Fungsi Manual Warp
+        private static string ManualWrap(string text, int maxLineLength)
+        {
+            List<string> lines = new List<string>();
+            string[] words = text.Split(' ');
+
+            string currentLine = "";
+
+            foreach (string word in words)
+            {
+                string testLine = (currentLine.Length > 0 ? currentLine + " " : "") + word;
+
+                if (testLine.Length <= maxLineLength)
+                {
+                    currentLine = testLine;
+                }
+                else
+                {
+                    if (!string.IsNullOrWhiteSpace(currentLine))
+                        lines.Add(currentLine);
+
+                    currentLine = word;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(currentLine))
+                lines.Add(currentLine);
+
+            
+            return string.Join("\r\n", lines);
+        }
+      
+
         public void WritePatched(IEnumerable<ScriptString> strings, ScriptLocation location)
         {
             using Stream inputStream = new MemoryStream(_data);
@@ -76,8 +109,14 @@ namespace VNTextPatch.Shared.Scripts.AdvHd
                     throw new InvalidDataException("Not enough strings in translation");
 
                 string newText = stringEnumerator.Current.Text;
+
+                
                 if (range.Type == ScriptStringType.Message)
-                    newText = MonospaceWordWrapper.Default.Wrap(newText);
+                {
+                    
+                    newText = ManualWrap(newText, 60); // Ubah panjang baris sesuai kebutuhan(60 adalah nilai yang perfect)
+                }
+                
 
                 newText = AddControlCodes(origText, newText, range.Type);
 
@@ -135,7 +174,8 @@ namespace VNTextPatch.Shared.Scripts.AdvHd
                     if (match.Success)
                         newText += match.Value;
 
-                    newText = newText.Replace("\r\n", " \\n");      // Add space to avoid end-of-line characters getting cut off while message builds up
+                    
+                    newText = newText.Replace("\r\n", " \\n");
                     break;
             }
             return newText;
